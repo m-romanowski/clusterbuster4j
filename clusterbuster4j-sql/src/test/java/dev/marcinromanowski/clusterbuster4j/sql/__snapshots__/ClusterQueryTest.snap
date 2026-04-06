@@ -1,11 +1,11 @@
 dev.marcinromanowski.clusterbuster4j.sql.ClusterQueryTest.shouldAllowAliasedExpressionsInsideBeanProjection[Bean projections with aliased expressions should be supported]=with bbox_query as (
   select
-    geom as geom as center,
+    geom as center,
     ? as cluster_size,
     ? as cluster_no,
     name,
-    concat(city, ' / ', postal_code) as "label",
-    geom as geom
+    "label",
+    geom
   from
     (
       select
@@ -315,12 +315,12 @@ from
 
 dev.marcinromanowski.clusterbuster4j.sql.ClusterQueryTest.shouldAllowAliasedExpressionsInsideConstructorProjection[Constructor projections with aliased expressions should be supported]=with bbox_query as (
   select
-    geom as geom as center,
+    geom as center,
     ? as cluster_size,
     ? as cluster_no,
     name,
-    concat(city, ' / ', postal_code) as "label",
-    geom as geom
+    "label",
+    geom
   from
     (
       select
@@ -1240,3 +1240,633 @@ select
   end
 from
   grouped_cluster_15
+
+
+dev.marcinromanowski.clusterbuster4j.sql.ClusterQueryTest.shouldAllowTypedClusterOutputForBeanProjection[Typed cluster output with bean projection should be supported]=with bbox_query as (
+  select
+    geom as center,
+    ? as cluster_size,
+    ? as cluster_no,
+    name,
+    "label",
+    geom
+  from
+    (
+      select
+        name,
+        concat(city, ' / ', postal_code) as "label",
+        geom as geom
+      from
+        places
+    ) as base_query
+  where
+    ST_Intersects(geom, ST_MakeEnvelope(?, ?, ?, ?, ?))
+),
+cluster_20 as (
+  select
+    center,
+    cluster_size,
+    cluster_no as previous_cluster_no,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
+    name,
+    "label",
+    geom
+  from
+    bbox_query
+),
+grouped_cluster_20 as (
+  select
+    ST_Centroid(ST_Collect(center)) as center,
+    sum(cluster_size) as cluster_size,
+    "cluster" as cluster_no,
+    FIRST(name) as name,
+    FIRST("label") as "label",
+    FIRST(geom) as geom
+  from
+    cluster_20
+  group by
+    "cluster"
+),
+cluster_19 as (
+  select
+    center,
+    cluster_size,
+    cluster_no as previous_cluster_no,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
+    name,
+    "label",
+    geom
+  from
+    grouped_cluster_20
+),
+grouped_cluster_19 as (
+  select
+    ST_Centroid(ST_Collect(center)) as center,
+    sum(cluster_size) as cluster_size,
+    "cluster" as cluster_no,
+    FIRST(name) as name,
+    FIRST("label") as "label",
+    FIRST(geom) as geom
+  from
+    cluster_19
+  group by
+    "cluster"
+),
+cluster_18 as (
+  select
+    center,
+    cluster_size,
+    cluster_no as previous_cluster_no,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
+    name,
+    "label",
+    geom
+  from
+    grouped_cluster_19
+),
+grouped_cluster_18 as (
+  select
+    ST_Centroid(ST_Collect(center)) as center,
+    sum(cluster_size) as cluster_size,
+    "cluster" as cluster_no,
+    FIRST(name) as name,
+    FIRST("label") as "label",
+    FIRST(geom) as geom
+  from
+    cluster_18
+  group by
+    "cluster"
+),
+cluster_17 as (
+  select
+    center,
+    cluster_size,
+    cluster_no as previous_cluster_no,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
+    name,
+    "label",
+    geom
+  from
+    grouped_cluster_18
+),
+grouped_cluster_17 as (
+  select
+    ST_Centroid(ST_Collect(center)) as center,
+    sum(cluster_size) as cluster_size,
+    "cluster" as cluster_no,
+    FIRST(name) as name,
+    FIRST("label") as "label",
+    FIRST(geom) as geom
+  from
+    cluster_17
+  group by
+    "cluster"
+),
+cluster_16 as (
+  select
+    center,
+    cluster_size,
+    cluster_no as previous_cluster_no,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
+    name,
+    "label",
+    geom
+  from
+    grouped_cluster_17
+),
+grouped_cluster_16 as (
+  select
+    ST_Centroid(ST_Collect(center)) as center,
+    sum(cluster_size) as cluster_size,
+    "cluster" as cluster_no,
+    FIRST(name) as name,
+    FIRST("label") as "label",
+    FIRST(geom) as geom
+  from
+    cluster_16
+  group by
+    "cluster"
+),
+cluster_15 as (
+  select
+    center,
+    cluster_size,
+    cluster_no as previous_cluster_no,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
+    name,
+    "label",
+    geom
+  from
+    grouped_cluster_16
+),
+grouped_cluster_15 as (
+  select
+    ST_Centroid(ST_Collect(center)) as center,
+    sum(cluster_size) as cluster_size,
+    "cluster" as cluster_no,
+    FIRST(name) as name,
+    FIRST("label") as "label",
+    FIRST(geom) as geom
+  from
+    cluster_15
+  group by
+    "cluster"
+),
+cluster_14 as (
+  select
+    center,
+    cluster_size,
+    cluster_no as previous_cluster_no,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
+    name,
+    "label",
+    geom
+  from
+    grouped_cluster_15
+),
+grouped_cluster_14 as (
+  select
+    ST_Centroid(ST_Collect(center)) as center,
+    sum(cluster_size) as cluster_size,
+    "cluster" as cluster_no,
+    FIRST(name) as name,
+    FIRST("label") as "label",
+    FIRST(geom) as geom
+  from
+    cluster_14
+  group by
+    "cluster"
+),
+cluster_13 as (
+  select
+    center,
+    cluster_size,
+    cluster_no as previous_cluster_no,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
+    name,
+    "label",
+    geom
+  from
+    grouped_cluster_14
+),
+grouped_cluster_13 as (
+  select
+    ST_Centroid(ST_Collect(center)) as center,
+    sum(cluster_size) as cluster_size,
+    "cluster" as cluster_no,
+    FIRST(name) as name,
+    FIRST("label") as "label",
+    FIRST(geom) as geom
+  from
+    cluster_13
+  group by
+    "cluster"
+),
+cluster_12 as (
+  select
+    center,
+    cluster_size,
+    cluster_no as previous_cluster_no,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
+    name,
+    "label",
+    geom
+  from
+    grouped_cluster_13
+),
+grouped_cluster_12 as (
+  select
+    ST_Centroid(ST_Collect(center)) as center,
+    sum(cluster_size) as cluster_size,
+    "cluster" as cluster_no,
+    FIRST(name) as name,
+    FIRST("label") as "label",
+    FIRST(geom) as geom
+  from
+    cluster_12
+  group by
+    "cluster"
+),
+cluster_11 as (
+  select
+    center,
+    cluster_size,
+    cluster_no as previous_cluster_no,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
+    name,
+    "label",
+    geom
+  from
+    grouped_cluster_12
+),
+grouped_cluster_11 as (
+  select
+    ST_Centroid(ST_Collect(center)) as center,
+    sum(cluster_size) as cluster_size,
+    "cluster" as cluster_no,
+    FIRST(name) as name,
+    FIRST("label") as "label",
+    FIRST(geom) as geom
+  from
+    cluster_11
+  group by
+    "cluster"
+),
+cluster_10 as (
+  select
+    center,
+    cluster_size,
+    cluster_no as previous_cluster_no,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
+    name,
+    "label",
+    geom
+  from
+    grouped_cluster_11
+),
+grouped_cluster_10 as (
+  select
+    ST_Centroid(ST_Collect(center)) as center,
+    sum(cluster_size) as cluster_size,
+    "cluster" as cluster_no,
+    FIRST(name) as name,
+    FIRST("label") as "label",
+    FIRST(geom) as geom
+  from
+    cluster_10
+  group by
+    "cluster"
+)
+select
+  cluster_size,
+  ST_X(center),
+  ST_Y(center),
+  case
+    when cluster_size = ? then name
+    else null
+  end,
+  case
+    when cluster_size = ? then "label"
+    else null
+  end,
+  case
+    when cluster_size = ? then geom
+    else null
+  end
+from
+  grouped_cluster_10
+
+
+dev.marcinromanowski.clusterbuster4j.sql.ClusterQueryTest.shouldAllowTypedClusterOutputForConstructorProjection[Typed cluster output with constructor projection should be supported]=with bbox_query as (
+  select
+    geom as center,
+    ? as cluster_size,
+    ? as cluster_no,
+    name,
+    "label",
+    geom
+  from
+    (
+      select
+        name,
+        concat(city, ' / ', postal_code) as "label",
+        geom as geom
+      from
+        places
+    ) as base_query
+  where
+    ST_Intersects(geom, ST_MakeEnvelope(?, ?, ?, ?, ?))
+),
+cluster_20 as (
+  select
+    center,
+    cluster_size,
+    cluster_no as previous_cluster_no,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
+    name,
+    "label",
+    geom
+  from
+    bbox_query
+),
+grouped_cluster_20 as (
+  select
+    ST_Centroid(ST_Collect(center)) as center,
+    sum(cluster_size) as cluster_size,
+    "cluster" as cluster_no,
+    FIRST(name) as name,
+    FIRST("label") as "label",
+    FIRST(geom) as geom
+  from
+    cluster_20
+  group by
+    "cluster"
+),
+cluster_19 as (
+  select
+    center,
+    cluster_size,
+    cluster_no as previous_cluster_no,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
+    name,
+    "label",
+    geom
+  from
+    grouped_cluster_20
+),
+grouped_cluster_19 as (
+  select
+    ST_Centroid(ST_Collect(center)) as center,
+    sum(cluster_size) as cluster_size,
+    "cluster" as cluster_no,
+    FIRST(name) as name,
+    FIRST("label") as "label",
+    FIRST(geom) as geom
+  from
+    cluster_19
+  group by
+    "cluster"
+),
+cluster_18 as (
+  select
+    center,
+    cluster_size,
+    cluster_no as previous_cluster_no,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
+    name,
+    "label",
+    geom
+  from
+    grouped_cluster_19
+),
+grouped_cluster_18 as (
+  select
+    ST_Centroid(ST_Collect(center)) as center,
+    sum(cluster_size) as cluster_size,
+    "cluster" as cluster_no,
+    FIRST(name) as name,
+    FIRST("label") as "label",
+    FIRST(geom) as geom
+  from
+    cluster_18
+  group by
+    "cluster"
+),
+cluster_17 as (
+  select
+    center,
+    cluster_size,
+    cluster_no as previous_cluster_no,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
+    name,
+    "label",
+    geom
+  from
+    grouped_cluster_18
+),
+grouped_cluster_17 as (
+  select
+    ST_Centroid(ST_Collect(center)) as center,
+    sum(cluster_size) as cluster_size,
+    "cluster" as cluster_no,
+    FIRST(name) as name,
+    FIRST("label") as "label",
+    FIRST(geom) as geom
+  from
+    cluster_17
+  group by
+    "cluster"
+),
+cluster_16 as (
+  select
+    center,
+    cluster_size,
+    cluster_no as previous_cluster_no,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
+    name,
+    "label",
+    geom
+  from
+    grouped_cluster_17
+),
+grouped_cluster_16 as (
+  select
+    ST_Centroid(ST_Collect(center)) as center,
+    sum(cluster_size) as cluster_size,
+    "cluster" as cluster_no,
+    FIRST(name) as name,
+    FIRST("label") as "label",
+    FIRST(geom) as geom
+  from
+    cluster_16
+  group by
+    "cluster"
+),
+cluster_15 as (
+  select
+    center,
+    cluster_size,
+    cluster_no as previous_cluster_no,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
+    name,
+    "label",
+    geom
+  from
+    grouped_cluster_16
+),
+grouped_cluster_15 as (
+  select
+    ST_Centroid(ST_Collect(center)) as center,
+    sum(cluster_size) as cluster_size,
+    "cluster" as cluster_no,
+    FIRST(name) as name,
+    FIRST("label") as "label",
+    FIRST(geom) as geom
+  from
+    cluster_15
+  group by
+    "cluster"
+),
+cluster_14 as (
+  select
+    center,
+    cluster_size,
+    cluster_no as previous_cluster_no,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
+    name,
+    "label",
+    geom
+  from
+    grouped_cluster_15
+),
+grouped_cluster_14 as (
+  select
+    ST_Centroid(ST_Collect(center)) as center,
+    sum(cluster_size) as cluster_size,
+    "cluster" as cluster_no,
+    FIRST(name) as name,
+    FIRST("label") as "label",
+    FIRST(geom) as geom
+  from
+    cluster_14
+  group by
+    "cluster"
+),
+cluster_13 as (
+  select
+    center,
+    cluster_size,
+    cluster_no as previous_cluster_no,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
+    name,
+    "label",
+    geom
+  from
+    grouped_cluster_14
+),
+grouped_cluster_13 as (
+  select
+    ST_Centroid(ST_Collect(center)) as center,
+    sum(cluster_size) as cluster_size,
+    "cluster" as cluster_no,
+    FIRST(name) as name,
+    FIRST("label") as "label",
+    FIRST(geom) as geom
+  from
+    cluster_13
+  group by
+    "cluster"
+),
+cluster_12 as (
+  select
+    center,
+    cluster_size,
+    cluster_no as previous_cluster_no,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
+    name,
+    "label",
+    geom
+  from
+    grouped_cluster_13
+),
+grouped_cluster_12 as (
+  select
+    ST_Centroid(ST_Collect(center)) as center,
+    sum(cluster_size) as cluster_size,
+    "cluster" as cluster_no,
+    FIRST(name) as name,
+    FIRST("label") as "label",
+    FIRST(geom) as geom
+  from
+    cluster_12
+  group by
+    "cluster"
+),
+cluster_11 as (
+  select
+    center,
+    cluster_size,
+    cluster_no as previous_cluster_no,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
+    name,
+    "label",
+    geom
+  from
+    grouped_cluster_12
+),
+grouped_cluster_11 as (
+  select
+    ST_Centroid(ST_Collect(center)) as center,
+    sum(cluster_size) as cluster_size,
+    "cluster" as cluster_no,
+    FIRST(name) as name,
+    FIRST("label") as "label",
+    FIRST(geom) as geom
+  from
+    cluster_11
+  group by
+    "cluster"
+),
+cluster_10 as (
+  select
+    center,
+    cluster_size,
+    cluster_no as previous_cluster_no,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
+    name,
+    "label",
+    geom
+  from
+    grouped_cluster_11
+),
+grouped_cluster_10 as (
+  select
+    ST_Centroid(ST_Collect(center)) as center,
+    sum(cluster_size) as cluster_size,
+    "cluster" as cluster_no,
+    FIRST(name) as name,
+    FIRST("label") as "label",
+    FIRST(geom) as geom
+  from
+    cluster_10
+  group by
+    "cluster"
+)
+select
+  cluster_size,
+  ST_X(center),
+  ST_Y(center),
+  case
+    when cluster_size = ? then name
+    else null
+  end,
+  case
+    when cluster_size = ? then "label"
+    else null
+  end,
+  case
+    when cluster_size = ? then geom
+    else null
+  end
+from
+  grouped_cluster_10

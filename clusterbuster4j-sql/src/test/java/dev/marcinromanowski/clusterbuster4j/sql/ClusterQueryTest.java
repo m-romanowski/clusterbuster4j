@@ -208,6 +208,90 @@ class ClusterQueryTest {
     }
 
     @Test
+    void shouldAllowTypedClusterOutputForConstructorProjection() {
+        // given
+        final var query = new SQLQuery<>()
+            .select(
+                Projections.constructor(
+                    ProjectionFixture.class,
+                    Expressions.path(String.class, "name"),
+                    Expressions.stringTemplate(
+                            "concat({0}, ' / ', {1})",
+                            Expressions.path(String.class, "city"),
+                            Expressions.path(String.class, "postal_code")
+                        )
+                        .as("label"),
+                    geometryExpr.as("geom")
+                )
+            )
+            .from(Expressions.path(String.class, "places"));
+
+        // when
+        final var clusterQuery = ClusterQueryBuilder.builder(sqlQueryFactory)
+            .withBaseQuery(query)
+            .withBoundingBox(BOUNDING_BOX)
+            .withZoom(10)
+            .withMinZoom(5)
+            .withMaxZoom(20)
+            .withGeometryExpression(geometryExpr.as("geom"))
+            .build(
+                Projections.constructor(
+                    ProjectionFixture.class,
+                    Expressions.path(String.class, "name"),
+                    Expressions.path(String.class, "label"),
+                    Expressions.path(Geometry.class, "geom")
+                )
+            );
+
+        // then
+        expect.scenario("Typed cluster output with constructor projection should be supported")
+            .serializer(SqlSnapshotSerializer.class)
+            .toMatchSnapshot(clusterQuery.get().toString());
+    }
+
+    @Test
+    void shouldAllowTypedClusterOutputForBeanProjection() {
+        // given
+        final var query = new SQLQuery<>()
+            .select(
+                Projections.bean(
+                    ProjectionFixture.class,
+                    Expressions.path(String.class, "name"),
+                    Expressions.stringTemplate(
+                            "concat({0}, ' / ', {1})",
+                            Expressions.path(String.class, "city"),
+                            Expressions.path(String.class, "postal_code")
+                        )
+                        .as("label"),
+                    geometryExpr.as("geom")
+                )
+            )
+            .from(Expressions.path(String.class, "places"));
+
+        // when
+        final var clusterQuery = ClusterQueryBuilder.builder(sqlQueryFactory)
+            .withBaseQuery(query)
+            .withBoundingBox(BOUNDING_BOX)
+            .withZoom(10)
+            .withMinZoom(5)
+            .withMaxZoom(20)
+            .withGeometryExpression(geometryExpr.as("geom"))
+            .build(
+                Projections.bean(
+                    ProjectionFixture.class,
+                    Expressions.path(String.class, "name"),
+                    Expressions.path(String.class, "label"),
+                    Expressions.path(Geometry.class, "geom")
+                )
+            );
+
+        // then
+        expect.scenario("Typed cluster output with bean projection should be supported")
+            .serializer(SqlSnapshotSerializer.class)
+            .toMatchSnapshot(clusterQuery.get().toString());
+    }
+
+    @Test
     void shouldReturnAnErrorWhenConstructorProjectionContainsUnaliasedExpression() {
         // given
         final var query = new SQLQuery<>()

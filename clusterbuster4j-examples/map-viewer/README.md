@@ -50,6 +50,14 @@ npm run dev
 
 The Vite development server proxies `/api` requests to `http://localhost:8080`.
 
+## Controls
+
+- mouse wheel zooms the map around its center
+- `P` pans the map up
+- `L` pans the map down
+- `J` zooms out
+- `K` zooms in
+
 ## Test The Backend
 
 ```bash
