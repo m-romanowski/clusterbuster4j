@@ -3,6 +3,8 @@ package dev.marcinromanowski.clusterbuster4j.sql;
 import com.querydsl.core.Tuple;
 import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.FactoryExpression;
+import com.querydsl.core.types.Operation;
+import com.querydsl.core.types.Ops;
 import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.sql.AbstractSQLQueryFactory;
 import com.querydsl.sql.ProjectableSQLQuery;
@@ -11,6 +13,9 @@ import com.querydsl.sql.SQLQuery;
 import dev.marcinromanowski.clusterbuster4j.sql.spatial.BoundingBox;
 import dev.marcinromanowski.clusterbuster4j.sql.spatial.DBSCANFormula;
 import dev.marcinromanowski.clusterbuster4j.sql.spatial.Zoom;
+
+import java.util.List;
+
 import org.geolatte.geom.Geometry;
 
 import static dev.marcinromanowski.clusterbuster4j.sql.Assertions.assertGreaterEqualTo;
@@ -104,18 +109,24 @@ public class ClusterQueryBuilder {
             throw new IllegalArgumentException("The base query should be a factory expression, such as JavaBean or Constructor projections");
         }
 
-        if (!(exprFactory.getArgs().contains(geometryExpression))) {
+        final List<ProjectionColumn> projectionColumns = ProjectionColumn.from(exprFactory);
+        final Expression<Geometry> projectedGeometryExpression = normalizeGeometryExpression(geometryExpression);
+        final Expression<?>[] groupedProjection = projectionColumns.stream()
+            .map(ProjectionColumn::path)
+            .toArray(Expression[]::new);
+
+        if (!(exprFactory.getArgs().contains(geometryExpression) || hasProjectionGeoExpr(projectionColumns, projectedGeometryExpression))) {
             throw new IllegalArgumentException("The base query should contain the geometry expression");
         }
 
-        final BoundingBoxQuery bboxQuery = new BoundingBoxQuery(queryFactory, baseQuery, geometryExpression, bbox);
-        final OutputClusterQuery out = new OutputClusterQuery(queryFactory, exprFactory);
+        final BoundingBoxQuery bboxQuery = new BoundingBoxQuery(queryFactory, baseQuery, projectedGeometryExpression, groupedProjection, bbox);
+        final OutputClusterQuery out = new OutputClusterQuery(queryFactory, projectionColumns);
 
         String queryName = bboxQuery.name();
         SQLCommonQuery<?> queryChain = out.query().with(Expressions.path(String.class, queryName), bboxQuery.query());
         for (int i = maxZoom; i >= zoom; i--) {
-            final DBSCANCluster dbScanCluster = createDbScanClusterQueryFor(i, bbox, exprFactory, queryName, queryChain);
-            final GroupedClusterQuery groupedCluster = createGroupedClusterQueryFor(i, exprFactory, dbScanCluster.name(), dbScanCluster.query());
+            final DBSCANCluster dbScanCluster = createDbScanClusterQueryFor(i, bbox, groupedProjection, queryName, queryChain);
+            final GroupedClusterQuery groupedCluster = createGroupedClusterQueryFor(i, projectionColumns, dbScanCluster.name(), dbScanCluster.query());
             queryChain = groupedCluster.query();
             queryName = groupedCluster.name();
         }
@@ -123,10 +134,30 @@ public class ClusterQueryBuilder {
         return ((ProjectableSQLQuery<T, ?>) queryChain).from(Expressions.path(String.class, queryName));
     }
 
+    private boolean hasProjectionGeoExpr(
+        List<ProjectionColumn> projectionColumns,
+        Expression<Geometry> projectedGeometryExpression
+    ) {
+        return projectionColumns.stream()
+            .map(ProjectionColumn::path)
+            .anyMatch(path -> path.equals(projectedGeometryExpression));
+    }
+
+    @SuppressWarnings("unchecked")
+    private Expression<Geometry> normalizeGeometryExpression(Expression<Geometry> expression) {
+        if (expression instanceof Operation<?> operation && operation.getOperator() == Ops.ALIAS) {
+            final var alias = operation.getArg(1);
+            if (alias instanceof Expression<?> aliasExpression) {
+                return (Expression<Geometry>) aliasExpression;
+            }
+        }
+        return expression;
+    }
+
     private DBSCANCluster createDbScanClusterQueryFor(
         int zoom,
         BoundingBox bbox,
-        FactoryExpression<?> projection,
+        Expression<?>[] projection,
         String baseQueryTableName,
         SQLCommonQuery<?> baseQuery
     ) {
@@ -143,7 +174,7 @@ public class ClusterQueryBuilder {
 
     private GroupedClusterQuery createGroupedClusterQueryFor(
         int zoom,
-        FactoryExpression<?> projection,
+        List<ProjectionColumn> projection,
         String baseQueryTableName,
         SQLCommonQuery<?> baseQuery
     ) {

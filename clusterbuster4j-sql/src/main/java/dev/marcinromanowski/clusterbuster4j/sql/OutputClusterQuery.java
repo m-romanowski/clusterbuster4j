@@ -2,13 +2,13 @@ package dev.marcinromanowski.clusterbuster4j.sql;
 
 import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.ExpressionUtils;
-import com.querydsl.core.types.FactoryExpression;
 import com.querydsl.core.types.dsl.CaseBuilder;
 import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.sql.AbstractSQLQueryFactory;
 import com.querydsl.sql.ProjectableSQLQuery;
 import org.geolatte.geom.Geometry;
 
+import java.util.List;
 import java.util.stream.Stream;
 
 import static dev.marcinromanowski.clusterbuster4j.sql.Constants.CENTER_COL;
@@ -28,7 +28,7 @@ class OutputClusterQuery implements QueryProvider {
 
     OutputClusterQuery(
         AbstractSQLQueryFactory<? extends ProjectableSQLQuery<?, ?>> queryFactory,
-        FactoryExpression<?> baseQueryProjection
+        List<ProjectionColumn> projectionColumns
     ) {
         this.query = queryFactory.select(
             Stream.concat(
@@ -37,8 +37,8 @@ class OutputClusterQuery implements QueryProvider {
                         ExpressionUtils.as(QueryExtensions.x(Expressions.path(Geometry.class, CENTER_COL)), LNG_COL),
                         ExpressionUtils.as(QueryExtensions.y(Expressions.path(Geometry.class, CENTER_COL)), LAT_COL)
                     ),
-                    baseQueryProjection.getArgs()
-                        .stream()
+                    projectionColumns.stream()
+                        .map(ProjectionColumn::path)
                         .map(expr -> new CaseBuilder()
                             .when(Expressions.booleanTemplate("%s = {0}".formatted(CLUSTER_SIZE_COL), 1))
                             .then(expr)

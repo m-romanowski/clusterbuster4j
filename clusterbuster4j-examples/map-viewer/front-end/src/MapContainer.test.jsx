@@ -1,4 +1,4 @@
-import {render, screen, waitFor} from '@testing-library/react'
+import {act, render, screen, waitFor} from '@testing-library/react'
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import MapContainer from './MapContainer.jsx'
 
@@ -61,6 +61,13 @@ vi.mock('react-leaflet', async () => {
 })
 
 describe('MapContainer', () => {
+    const flushViewportReload = async () => {
+        await act(async () => {
+            await Promise.resolve()
+            await Promise.resolve()
+        })
+    }
+
     beforeEach(() => {
         mapHandlers.clear()
         vi.stubGlobal('fetch', vi.fn())
@@ -89,6 +96,7 @@ describe('MapContainer', () => {
         })
 
         render(<MapContainer/>)
+        await flushViewportReload()
 
         await waitFor(() => {
             expect(fetch).toHaveBeenCalledTimes(1)
@@ -107,7 +115,31 @@ describe('MapContainer', () => {
         })
 
         render(<MapContainer/>)
+        await flushViewportReload()
 
         expect(await screen.findByText('Request failed with status 500')).toBeInTheDocument()
+    })
+
+    it('coalesces zoom and move events into a single reload', async () => {
+        fetch.mockResolvedValue({
+            ok: true,
+            json: async () => ([]),
+        })
+
+        render(<MapContainer/>)
+        await flushViewportReload()
+
+        await waitFor(() => {
+            expect(fetch).toHaveBeenCalledTimes(1)
+        })
+
+        mapHandlers.get('zoomend')?.()
+        mapHandlers.get('moveend')?.()
+
+        await flushViewportReload()
+
+        await waitFor(() => {
+            expect(fetch).toHaveBeenCalledTimes(2)
+        })
     })
 })

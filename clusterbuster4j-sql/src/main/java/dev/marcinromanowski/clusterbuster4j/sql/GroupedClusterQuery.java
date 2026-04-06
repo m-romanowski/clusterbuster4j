@@ -2,8 +2,6 @@ package dev.marcinromanowski.clusterbuster4j.sql;
 
 import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.ExpressionUtils;
-import com.querydsl.core.types.FactoryExpression;
-import com.querydsl.core.types.Path;
 import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.sql.AbstractSQLQueryFactory;
 import com.querydsl.sql.ProjectableSQLQuery;
@@ -31,36 +29,27 @@ class GroupedClusterQuery implements NamedQueryProvider {
     GroupedClusterQuery(
         AbstractSQLQueryFactory<? extends ProjectableSQLQuery<?, ?>> queryFactory,
         int zoom,
-        FactoryExpression<?> baseQueryProjection,
+        List<ProjectionColumn> projectionColumns,
         String baseQueryTableName,
         SQLCommonQuery<?> baseQuery
     ) {
         final var groupedClusterQuery = queryFactory.select(
-            Stream.concat(
-                    Stream.of(
-                        ExpressionUtils.as(QueryExtensions.centroid(QueryExtensions.collect(Expressions.path(Geometry.class, CENTER_COL))), CENTER_COL),
-                        Expressions.asNumber(Expressions.path(Integer.class, CLUSTER_SIZE_COL)).sumAggregate().as(CLUSTER_SIZE_COL),
-                        Expressions.path(Integer.class, CLUSTER_COL).as(CLUSTER_NO_COL)
-                    ),
-                    QueryExtensions.first(pathsOf(baseQueryProjection))
-                        .stream()
-                )
-                .toList()
-                .toArray(new Expression[]{})
+                Stream.concat(
+                        Stream.of(
+                            ExpressionUtils.as(QueryExtensions.centroid(QueryExtensions.collect(Expressions.path(Geometry.class, CENTER_COL))), CENTER_COL),
+                            Expressions.asNumber(Expressions.path(Integer.class, CLUSTER_SIZE_COL)).sumAggregate().as(CLUSTER_SIZE_COL),
+                            Expressions.path(Integer.class, CLUSTER_COL).as(CLUSTER_NO_COL)
+                        ),
+                        projectionColumns.stream()
+                            .map(column -> QueryExtensions.first(column.path(), column.path()))
+                    )
+                    .toList()
+                    .toArray(new Expression[]{})
             )
             .from(Expressions.path(String.class, baseQueryTableName))
             .groupBy(Expressions.path(Integer.class, CLUSTER_COL));
         this.name = "grouped_cluster_%s".formatted(zoom);
         this.query = (ProjectableSQLQuery<?, ?>) baseQuery.with(Expressions.path(String.class, name), groupedClusterQuery);
-    }
-
-    @SuppressWarnings("rawtypes")
-    private static List<Path> pathsOf(FactoryExpression<?> baseQueryProjection) {
-        return baseQueryProjection.getArgs()
-            .stream()
-            .filter(Path.class::isInstance)
-            .map(Path.class::cast)
-            .toList();
     }
 
     @Override

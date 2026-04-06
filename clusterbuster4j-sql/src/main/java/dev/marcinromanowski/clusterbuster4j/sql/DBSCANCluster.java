@@ -7,6 +7,8 @@ import com.querydsl.sql.ProjectableSQLQuery;
 import com.querydsl.sql.SQLCommonQuery;
 import org.geolatte.geom.Geometry;
 
+import java.util.stream.Stream;
+
 import static dev.marcinromanowski.clusterbuster4j.sql.Constants.CENTER_COL;
 import static dev.marcinromanowski.clusterbuster4j.sql.Constants.CLUSTER_COL;
 import static dev.marcinromanowski.clusterbuster4j.sql.Constants.CLUSTER_NO_COL;
@@ -26,7 +28,7 @@ class DBSCANCluster implements NamedQueryProvider {
         AbstractSQLQueryFactory<? extends ProjectableSQLQuery<?, ?>> queryFactory,
         int zoom,
         double epsilon,
-        Expression<?> baseQueryProjection,
+        Expression<?>[] baseQueryProjection,
         String baseQueryTableName,
         SQLCommonQuery<?> baseQuery
     ) {
@@ -34,13 +36,16 @@ class DBSCANCluster implements NamedQueryProvider {
         this.query = (ProjectableSQLQuery<?, ?>) baseQuery.with(
             Expressions.path(String.class, name),
             queryFactory.select(
-                    Expressions.path(Geometry.class, CENTER_COL),
-                    Expressions.path(Integer.class, CLUSTER_SIZE_COL),
-                    Expressions.path(Integer.class, CLUSTER_NO_COL)
-                        .as(PREV_CLUSTER_NO_COL),
-                    Expressions.as(QueryExtensions.dbscan(Expressions.path(Geometry.class, CENTER_COL), epsilon, 1), CLUSTER_COL),
-                    baseQueryProjection
-                )
+                    Stream.concat(
+                        Stream.of(
+                            Expressions.path(Geometry.class, CENTER_COL),
+                            Expressions.path(Integer.class, CLUSTER_SIZE_COL),
+                            Expressions.path(Integer.class, CLUSTER_NO_COL)
+                                .as(PREV_CLUSTER_NO_COL),
+                            Expressions.as(QueryExtensions.dbscan(Expressions.path(Geometry.class, CENTER_COL), epsilon, 1), CLUSTER_COL)
+                        ),
+                        Stream.of(baseQueryProjection)
+                    ).toArray(Expression[]::new))
                 .from(Expressions.path(String.class, baseQueryTableName))
         );
     }

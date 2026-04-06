@@ -3,6 +3,7 @@ package dev.marcinromanowski.clusterbuster4j.sql;
 import au.com.origin.snapshots.Expect;
 import au.com.origin.snapshots.junit5.SnapshotExtension;
 import com.querydsl.core.types.Expression;
+import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.core.types.dsl.SimplePath;
 import com.querydsl.sql.Configuration;
@@ -47,7 +48,8 @@ class ClusterQueryTest {
         10 | 5  | 20 | All values are valid
         """
     )
-    @SuppressWarnings("java:S2699") // Snapshot assertion
+    @SuppressWarnings("java:S2699")
+        // Snapshot assertion
     void shouldAllowToCreateClusteringQuery(int zoom, int minZoom, int maxZoom, String reason) {
         // given
         final var query = baseQuery(geometryExpr);
@@ -137,6 +139,105 @@ class ClusterQueryTest {
             .hasMessageContaining("The base query should be a factory expression, such as JavaBean or Constructor projections");
     }
 
+    @Test
+    @SuppressWarnings("java:S2699")
+    void shouldAllowAliasedExpressionsInsideBeanProjection() {
+        // given
+        final var query = new SQLQuery<>()
+            .select(
+                Projections.bean(
+                    ProjectionFixture.class,
+                    Expressions.path(String.class, "name"),
+                    Expressions.stringTemplate(
+                            "concat({0}, ' / ', {1})",
+                            Expressions.path(String.class, "city"),
+                            Expressions.path(String.class, "postal_code")
+                        )
+                        .as("label"),
+                    geometryExpr.as("geom")
+                )
+            )
+            .from(Expressions.path(String.class, "places"));
+        final var clusterQuery = ClusterQueryBuilder.builder(sqlQueryFactory)
+            .withBaseQuery(query)
+            .withBoundingBox(BOUNDING_BOX)
+            .withZoom(10)
+            .withMinZoom(5)
+            .withMaxZoom(20)
+            .withGeometryExpression(geometryExpr.as("geom"))
+            .build();
+
+        // then
+        expect.scenario("Bean projections with aliased expressions should be supported")
+            .serializer(SqlSnapshotSerializer.class)
+            .toMatchSnapshot(clusterQuery.get().toString());
+    }
+
+    @Test
+    @SuppressWarnings("java:S2699")
+    void shouldAllowAliasedExpressionsInsideConstructorProjection() {
+        // given
+        final var query = new SQLQuery<>()
+            .select(
+                Projections.constructor(
+                    ProjectionFixture.class,
+                    Expressions.path(String.class, "name"),
+                    Expressions.stringTemplate(
+                            "concat({0}, ' / ', {1})",
+                            Expressions.path(String.class, "city"),
+                            Expressions.path(String.class, "postal_code")
+                        )
+                        .as("label"),
+                    geometryExpr.as("geom")
+                )
+            )
+            .from(Expressions.path(String.class, "places"));
+        final var clusterQuery = ClusterQueryBuilder.builder(sqlQueryFactory)
+            .withBaseQuery(query)
+            .withBoundingBox(BOUNDING_BOX)
+            .withZoom(10)
+            .withMinZoom(5)
+            .withMaxZoom(20)
+            .withGeometryExpression(geometryExpr.as("geom"))
+            .build();
+
+        // then
+        expect.scenario("Constructor projections with aliased expressions should be supported")
+            .serializer(SqlSnapshotSerializer.class)
+            .toMatchSnapshot(clusterQuery.get().toString());
+    }
+
+    @Test
+    void shouldReturnAnErrorWhenConstructorProjectionContainsUnaliasedExpression() {
+        // given
+        final var query = new SQLQuery<>()
+            .select(
+                Projections.constructor(
+                    ProjectionFixture.class,
+                    Expressions.path(String.class, "name"),
+                    Expressions.stringTemplate(
+                        "concat({0}, ' / ', {1})",
+                        Expressions.path(String.class, "city"),
+                        Expressions.path(String.class, "postal_code")
+                    ),
+                    geometryExpr
+                )
+            )
+            .from(Expressions.path(String.class, "places"));
+        final var builder = ClusterQueryBuilder.builder(sqlQueryFactory)
+            .withBaseQuery(query)
+            .withBoundingBox(BOUNDING_BOX)
+            .withZoom(10)
+            .withMinZoom(5)
+            .withMaxZoom(20)
+            .withGeometryExpression(geometryExpr);
+
+        // then
+        final var error = assertThrows(IllegalArgumentException.class, builder::build);
+        assertThat(error)
+            .hasMessageContaining("The base query projection can contain only paths or aliased expressions");
+    }
+
     private static SQLQueryFactory queryFactory() {
         return new SQLQueryFactory(new Configuration(new PostGISTemplateExtension()), () -> null);
     }
@@ -152,6 +253,23 @@ class ClusterQueryTest {
                 geomExpr
             )
             .from(Expressions.path(String.class, "places"));
+    }
+
+    public static class ProjectionFixture {
+
+        public String name;
+        public String label;
+        public Geometry geom;
+
+        public ProjectionFixture() {
+
+        }
+
+        public ProjectionFixture(String name, String label, Geometry geom) {
+            this.name = name;
+            this.label = label;
+            this.geom = geom;
+        }
     }
 
 }

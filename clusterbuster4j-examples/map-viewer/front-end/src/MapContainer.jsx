@@ -98,6 +98,7 @@ function MappContainer() {
     const [isLoading, setIsLoading] = useState(false)
     const [error, setError] = useState(null)
     const abortRef = useRef(null)
+    const viewportReloadScheduledRef = useRef(false)
 
     useEffect(() => {
         if (!map) {
@@ -136,7 +137,15 @@ function MappContainer() {
 
         void loadMarkers()
         const handleViewportChange = () => {
-            void loadMarkers()
+            if (viewportReloadScheduledRef.current) {
+                return
+            }
+
+            viewportReloadScheduledRef.current = true
+            queueMicrotask(() => {
+                viewportReloadScheduledRef.current = false
+                void loadMarkers()
+            })
         }
 
         map.on('moveend', handleViewportChange)
@@ -145,6 +154,7 @@ function MappContainer() {
         return () => {
             map.off('moveend', handleViewportChange)
             map.off('zoomend', handleViewportChange)
+            viewportReloadScheduledRef.current = false
             abortRef.current?.abort()
         }
     }, [map])
