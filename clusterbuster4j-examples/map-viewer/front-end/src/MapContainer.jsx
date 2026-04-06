@@ -5,6 +5,7 @@ import {MapContainer as LeafletMap, Marker, Popup, TileLayer} from 'react-leafle
 
 const DEFAULT_CENTER = [51.5074, -0.1028]
 const DEFAULT_ZOOM = 12
+const KEYBOARD_PAN_OFFSET = 160
 
 function escapeHtml(value) {
     return value
@@ -25,10 +26,15 @@ function createMarkerIcon(marker) {
         className: 'cluster-marker-wrapper',
         html: `
             <div class="cluster-marker${singletonClass}">
-                <span class="cluster-marker__count">${marker.clusterSize}</span>
+                <span class="cluster-marker__pin">
+                    <span class="cluster-marker__count">${marker.clusterSize}</span>
+                </span>
                 ${label}
             </div>
         `,
+        iconSize: [80, 92],
+        iconAnchor: [40, 84],
+        popupAnchor: [0, -72],
     })
 }
 
@@ -151,9 +157,42 @@ function MappContainer() {
         map.on('moveend', handleViewportChange)
         map.on('zoomend', handleViewportChange)
 
+        const handleKeyDown = (event) => {
+            if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) {
+                return
+            }
+
+            const target = event.target
+            if (target instanceof HTMLElement) {
+                const tagName = target.tagName
+                if (target.isContentEditable || tagName === 'INPUT' || tagName === 'TEXTAREA' || tagName === 'SELECT') {
+                    return
+                }
+            }
+
+            if (event.key === 'p' || event.key === 'P') {
+                map.panBy([0, -KEYBOARD_PAN_OFFSET])
+            }
+
+            if (event.key === 'l' || event.key === 'L') {
+                map.panBy([0, KEYBOARD_PAN_OFFSET])
+            }
+
+            if (event.key === 'j' || event.key === 'J') {
+                map.zoomOut()
+            }
+
+            if (event.key === 'k' || event.key === 'K') {
+                map.zoomIn()
+            }
+        }
+
+        window.addEventListener('keydown', handleKeyDown)
+
         return () => {
             map.off('moveend', handleViewportChange)
             map.off('zoomend', handleViewportChange)
+            window.removeEventListener('keydown', handleKeyDown)
             viewportReloadScheduledRef.current = false
             abortRef.current?.abort()
         }
@@ -165,7 +204,7 @@ function MappContainer() {
             <LeafletMap
                 center={DEFAULT_CENTER}
                 zoom={DEFAULT_ZOOM}
-                scrollWheelZoom
+                scrollWheelZoom="center"
                 ref={setMap}
             >
                 <TileLayer

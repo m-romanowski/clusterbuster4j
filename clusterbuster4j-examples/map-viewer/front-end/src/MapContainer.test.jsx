@@ -3,6 +3,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import MapContainer from './MapContainer.jsx'
 
 const mapHandlers = new Map()
+const leafletMapProps = []
 
 const fakeMap = {
     getCenter: () => ({lat: 51.5074, lng: -0.1028}),
@@ -15,6 +16,9 @@ const fakeMap = {
     }),
     on: vi.fn((event, handler) => mapHandlers.set(event, handler)),
     off: vi.fn((event) => mapHandlers.delete(event)),
+    panBy: vi.fn(),
+    zoomIn: vi.fn(),
+    zoomOut: vi.fn(),
 }
 
 vi.mock('leaflet', () => ({
@@ -26,7 +30,9 @@ vi.mock('leaflet', () => ({
 vi.mock('react-leaflet', async () => {
     const React = await import('react')
 
-    function LeafletMap({children, ref}) {
+    function LeafletMap(props) {
+        const {children, ref} = props
+        leafletMapProps.push(props)
         React.useEffect(() => {
             ref?.(fakeMap)
             return () => ref?.(null)
@@ -70,6 +76,10 @@ describe('MapContainer', () => {
 
     beforeEach(() => {
         mapHandlers.clear()
+        leafletMapProps.length = 0
+        fakeMap.panBy.mockReset()
+        fakeMap.zoomIn.mockReset()
+        fakeMap.zoomOut.mockReset()
         vi.stubGlobal('fetch', vi.fn())
     })
 
@@ -141,5 +151,38 @@ describe('MapContainer', () => {
         await waitFor(() => {
             expect(fetch).toHaveBeenCalledTimes(2)
         })
+    })
+
+    it('zooms with the mouse wheel around the map center', () => {
+        fetch.mockResolvedValue({
+            ok: true,
+            json: async () => ([]),
+        })
+
+        render(<MapContainer/>)
+
+        expect(leafletMapProps.at(-1)).toMatchObject({
+            scrollWheelZoom: 'center',
+        })
+    })
+
+    it('handles keyboard pan and zoom shortcuts', async () => {
+        fetch.mockResolvedValue({
+            ok: true,
+            json: async () => ([]),
+        })
+
+        render(<MapContainer/>)
+        await flushViewportReload()
+
+        window.dispatchEvent(new KeyboardEvent('keydown', {key: 'p'}))
+        window.dispatchEvent(new KeyboardEvent('keydown', {key: 'L'}))
+        window.dispatchEvent(new KeyboardEvent('keydown', {key: 'j'}))
+        window.dispatchEvent(new KeyboardEvent('keydown', {key: 'K'}))
+
+        expect(fakeMap.panBy).toHaveBeenNthCalledWith(1, [0, -160])
+        expect(fakeMap.panBy).toHaveBeenNthCalledWith(2, [0, 160])
+        expect(fakeMap.zoomOut).toHaveBeenCalledTimes(1)
+        expect(fakeMap.zoomIn).toHaveBeenCalledTimes(1)
     })
 })

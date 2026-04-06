@@ -2,6 +2,7 @@ package dev.marcinromanowski.clusterbuster4j.sql;
 
 import com.querydsl.core.types.Expression;
 import com.querydsl.core.types.ExpressionUtils;
+import com.querydsl.core.types.FactoryExpression;
 import com.querydsl.core.types.dsl.CaseBuilder;
 import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.sql.AbstractSQLQueryFactory;
@@ -30,29 +31,58 @@ class OutputClusterQuery implements QueryProvider {
         AbstractSQLQueryFactory<? extends ProjectableSQLQuery<?, ?>> queryFactory,
         List<ProjectionColumn> projectionColumns
     ) {
+        this.query = queryFactory.select(rawExpressions(projectionColumns));
+    }
+
+    OutputClusterQuery(
+        AbstractSQLQueryFactory<? extends ProjectableSQLQuery<?, ?>> queryFactory,
+        List<ProjectionColumn> projectionColumns,
+        FactoryExpression<?> dataProjection
+    ) {
+        final Expression<?>[] payloadExpressions = projectionColumns.stream()
+            .map(ProjectionColumn::path)
+            .map(OutputClusterQuery::whenSingleton)
+            .toArray(Expression[]::new);
         this.query = queryFactory.select(
-            Stream.concat(
-                    Stream.of(
-                        Expressions.path(Integer.class, CLUSTER_SIZE_COL),
-                        ExpressionUtils.as(QueryExtensions.x(Expressions.path(Geometry.class, CENTER_COL)), LNG_COL),
-                        ExpressionUtils.as(QueryExtensions.y(Expressions.path(Geometry.class, CENTER_COL)), LAT_COL)
-                    ),
-                    projectionColumns.stream()
-                        .map(ProjectionColumn::path)
-                        .map(expr -> new CaseBuilder()
-                            .when(Expressions.booleanTemplate("%s = {0}".formatted(CLUSTER_SIZE_COL), 1))
-                            .then(expr)
-                            .otherwise(Expressions.nullExpression())
-                        )
-                )
-                .toList()
-                .toArray(new Expression[]{})
+            new ClusterFactoryExpression<>(
+                Stream.concat(
+                        Stream.of(
+                            Expressions.path(Integer.class, CLUSTER_SIZE_COL),
+                            QueryExtensions.x(Expressions.path(Geometry.class, CENTER_COL)),
+                            QueryExtensions.y(Expressions.path(Geometry.class, CENTER_COL))
+                        ),
+                        Stream.of(payloadExpressions)
+                    )
+                    .toList(),
+                dataProjection
+            )
         );
     }
 
     @Override
     public ProjectableSQLQuery<?, ?> query() {
         return query;
+    }
+
+    private static Expression<?>[] rawExpressions(List<ProjectionColumn> projectionColumns) {
+        return Stream.concat(
+                Stream.of(
+                    Expressions.path(Integer.class, CLUSTER_SIZE_COL),
+                    ExpressionUtils.as(QueryExtensions.x(Expressions.path(Geometry.class, CENTER_COL)), LNG_COL),
+                    ExpressionUtils.as(QueryExtensions.y(Expressions.path(Geometry.class, CENTER_COL)), LAT_COL)
+                ),
+                projectionColumns.stream()
+                    .map(ProjectionColumn::path)
+                    .map(OutputClusterQuery::whenSingleton)
+            )
+            .toArray(Expression[]::new);
+    }
+
+    private static Expression<?> whenSingleton(Expression<?> expression) {
+        return new CaseBuilder()
+            .when(Expressions.booleanTemplate("%s = {0}".formatted(CLUSTER_SIZE_COL), 1))
+            .then(expression)
+            .otherwise(Expressions.nullExpression());
     }
 
 }

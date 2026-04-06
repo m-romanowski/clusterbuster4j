@@ -44,6 +44,8 @@ CREATE OR REPLACE AGGREGATE FIRST (
 
 ## Usage Example
 
+### Raw Tuple Output
+
 ```java
 final int zoom = 12;
 final BoundingBox bbox = new BoundingBox(
@@ -77,6 +79,43 @@ final ClusterQuery<Tuple> clusterQuery = ClusterQueryBuilder.builder(factory)
 final List<Tuple> result = clusterQuery.get().fetch();
 ```
 
+### Typed Cluster Output
+
+If you want a typed payload instead of reading singleton data from `Tuple`, use `build(...)` with an output
+projection. The final result shape is `Cluster<T>`.
+
+```java
+final SQLQuery<?> baseQuery = new SQLQuery<>()
+    .select(
+        Projections.constructor(
+            PlaceProjection.class,
+            Expressions.path(String.class, "name"),
+            Expressions.stringTemplate("upper({0})", Expressions.path(String.class, "name"))
+                .as("display_name"),
+            locationExpr.as("projected_location")
+        )
+    )
+    .from(Expressions.path(String.class, "places"));
+
+final ClusterQuery<Cluster<PlaceProjection>> clusterQuery = ClusterQueryBuilder.builder(factory)
+    .withBaseQuery(baseQuery)
+    .withZoom(zoom)
+    .withMinZoom(6)
+    .withMaxZoom(20)
+    .withBoundingBox(bbox)
+    .withGeometryExpression(locationExpr.as("projected_location"))
+    .build(
+        Projections.constructor(
+            PlaceProjection.class,
+            Expressions.path(String.class, "name"),
+            Expressions.path(String.class, "display_name"),
+            Expressions.path(Geometry.class, "projected_location")
+        )
+    );
+
+final List<Cluster<PlaceProjection>> result = clusterQuery.get().fetch();
+```
+
 ## Result Shape
 
 The query returns:
@@ -84,6 +123,8 @@ The query returns:
 - cluster coordinates in SRID 4326
 - cluster size
 - original projected fields only when the cluster contains exactly one geometry
+- with typed output, singleton payload is available as `cluster.data()`
+- with typed output, grouped clusters return `Optional.empty()`
 
 That conditional projection makes it possible to show richer information for singleton markers while keeping grouped
 clusters compact.

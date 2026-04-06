@@ -4,6 +4,8 @@
 The core use case is map-style aggregation: given a viewport and zoom level, return markers that are either clusters
 or single places with additional details.
 
+![map-viewer demo](./doc/assets/demo.gif)
+
 ## Modules
 
 - [clusterbuster4j-sql](./clusterbuster4j-sql) provides the SQL and Querydsl-based clustering query builder.
@@ -40,6 +42,7 @@ Run only the example backend tests:
 ## How The Project Is Split
 
 - The SQL module contains the clustering primitives and PostGIS Querydsl template support.
+  It supports both raw tuple output and typed `Cluster<T>` projection output.
 - The Spring module keeps the Querydsl factory setup small for Spring applications.
 - The `map-viewer` example shows an end-to-end flow:
   - `clusterbuster4j-examples/map-viewer/back-end` is a Spring Boot API backed by PostgreSQL/PostGIS

@@ -88,6 +88,15 @@ public class ClusterQueryBuilder {
     }
 
     public <T extends Tuple> ClusterQuery<T> build() {
+        return new SqlClusterQuery<T>(buildQuery(null));
+    }
+
+    public <T> ClusterQuery<Cluster<T>> build(FactoryExpression<T> dataProjection) {
+        assertNonNull(dataProjection, "Cluster data projection");
+        return new SqlClusterQuery<Cluster<T>>(buildQuery(dataProjection));
+    }
+
+    private void validate() {
         this.zoom = Math.min(Math.max(zoom, Math.max(0, minZoom)), maxZoom);
 
         assertNonNull(bbox, "Bounding box");
@@ -96,12 +105,12 @@ public class ClusterQueryBuilder {
         assertNonNull(geometryExpression, "Geometry expression (SRID 4326)");
         assertNonNull(baseQuery, "Cluster base query");
         assertNonNull(dbScanFormula, "DBSCAN epsilon formula");
-
-        return new SqlClusterQuery<T>(buildQuery());
     }
 
     @SuppressWarnings("unchecked")
-    private <T extends Tuple> ProjectableSQLQuery<T, ?> buildQuery() {
+    private <T> ProjectableSQLQuery<T, ?> buildQuery(FactoryExpression<?> dataProjection) {
+        validate();
+
         final Expression<?> projection = baseQuery.getMetadata()
             .getProjection();
 
@@ -120,7 +129,9 @@ public class ClusterQueryBuilder {
         }
 
         final BoundingBoxQuery bboxQuery = new BoundingBoxQuery(queryFactory, baseQuery, projectedGeometryExpression, groupedProjection, bbox);
-        final OutputClusterQuery out = new OutputClusterQuery(queryFactory, projectionColumns);
+        final OutputClusterQuery out = dataProjection == null
+            ? new OutputClusterQuery(queryFactory, projectionColumns)
+            : new OutputClusterQuery(queryFactory, projectionColumns, dataProjection);
 
         String queryName = bboxQuery.name();
         SQLCommonQuery<?> queryChain = out.query().with(Expressions.path(String.class, queryName), bboxQuery.query());

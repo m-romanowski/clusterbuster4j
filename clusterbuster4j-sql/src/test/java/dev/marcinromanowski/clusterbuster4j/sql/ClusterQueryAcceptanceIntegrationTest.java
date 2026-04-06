@@ -36,7 +36,7 @@ class ClusterQueryAcceptanceIntegrationTest extends BaseIntegrationTest {
 
     @Test
     @SuppressWarnings("rawtypes")
-    void acceptanceTest() throws SQLException {
+    void shouldExecuteClusterUsingRawTupleProjection() throws SQLException {
         // given
         int zoom = 12;
         double swLat = 52.94136;
@@ -160,7 +160,7 @@ class ClusterQueryAcceptanceIntegrationTest extends BaseIntegrationTest {
 
     @Test
     @SuppressWarnings("rawtypes")
-    void shouldExecuteConstructorProjectionAgainstRealDatabase() throws SQLException {
+    void shouldExecuteConstructorProjection() throws SQLException {
         // given
         final Connection connection = getJdbcConnection();
         createLocation(connection, "Grouped one", 18.65329, 53.00274);
@@ -215,8 +215,88 @@ class ClusterQueryAcceptanceIntegrationTest extends BaseIntegrationTest {
             );
     }
 
+    @Test
+    @SuppressWarnings("rawtypes")
+    void shouldExecuteTypedClusterProjection() throws SQLException {
+        // given
+        final Connection connection = getJdbcConnection();
+        createLocation(connection, "Grouped one", 18.65329, 53.00274);
+        createLocation(connection, "Grouped two", 18.65330, 53.00275);
+        createLocation(connection, "Standalone", 18.37992, 53.02172);
+
+        final SQLQueryFactory queryFactory = sqlQueryFactory(connection);
+        final SimplePath<Geometry> locationExpr = Expressions.path(Geometry.class, "location");
+        final SQLQuery<?> baseQuery = new SQLQuery<>()
+            .select(
+                Projections.constructor(
+                    ConstructorProjectionFixture.class,
+                    Expressions.path(String.class, "name"),
+                    Expressions.stringTemplate("upper({0})", Expressions.path(String.class, "name"))
+                        .as("display_name"),
+                    locationExpr.as("projected_location")
+                )
+            )
+            .from(Expressions.path(String.class, "places"));
+
+        final ClusterQuery<Cluster<ConstructorProjectionFixture>> clusterQuery = ClusterQueryBuilder.builder(queryFactory)
+            .withBaseQuery(baseQuery)
+            .withZoom(12)
+            .withMinZoom(6)
+            .withMaxZoom(20)
+            .withBoundingBox(new BoundingBox(new LatLng(54.10656, 18.78838), new LatLng(52.94136, 18.35364)))
+            .withGeometryExpression(locationExpr.as("projected_location"))
+            .build(
+                Projections.constructor(
+                    ConstructorProjectionFixture.class,
+                    Expressions.path(String.class, "name"),
+                    Expressions.path(String.class, "display_name"),
+                    Expressions.path(Geometry.class, "projected_location")
+                )
+            );
+
+        // when
+        final List<Cluster<ConstructorProjectionFixture>> queryResult = clusterQuery.get()
+            .fetch();
+
+        // then
+        assertThat(queryResult)
+            .hasSize(2);
+
+        final Cluster<ConstructorProjectionFixture> groupedCluster = findExactlyCluster(queryResult, cluster -> cluster.clusterSize() == 2);
+        assertThat(groupedCluster.data())
+            .isEmpty();
+
+        final Cluster<ConstructorProjectionFixture> singletonCluster = findExactlyCluster(queryResult, cluster -> cluster.clusterSize() == 1);
+        assertThat(singletonCluster.lng())
+            .isEqualTo(18.37992);
+        assertThat(singletonCluster.lat())
+            .isEqualTo(53.02172);
+        assertThat(singletonCluster.data())
+            .isPresent()
+            .satisfies(data -> {
+                assertThat(data)
+                    .isPresent();
+                assertThat(data.get().name)
+                    .isEqualTo("Standalone");
+                assertThat(data.get().displayName)
+                    .isEqualTo("STANDALONE");
+                assertThat(data.get().location)
+                    .isNotNull();
+            });
+    }
+
     private static Tuple findExactlyOnce(List<Tuple> queryResult, Predicate<Tuple> predicate) {
         final List<Tuple> results = queryResult.stream()
+            .filter(predicate)
+            .toList();
+        if (results.size() != 1) {
+            throw new IllegalStateException("Unable to find exactly one element");
+        }
+        return results.getFirst();
+    }
+
+    private static <T> T findExactlyCluster(List<T> queryResult, Predicate<T> predicate) {
+        final List<T> results = queryResult.stream()
             .filter(predicate)
             .toList();
         if (results.size() != 1) {
@@ -257,8 +337,14 @@ class ClusterQueryAcceptanceIntegrationTest extends BaseIntegrationTest {
 
     public static class ConstructorProjectionFixture {
 
-        public ConstructorProjectionFixture(String name, String displayName, Geometry location) {
+        public final String name;
+        public final String displayName;
+        public final Geometry location;
 
+        public ConstructorProjectionFixture(String name, String displayName, Geometry location) {
+            this.name = name;
+            this.displayName = displayName;
+            this.location = location;
         }
 
     }
