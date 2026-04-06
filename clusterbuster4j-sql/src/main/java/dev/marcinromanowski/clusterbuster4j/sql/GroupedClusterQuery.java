@@ -39,7 +39,7 @@ class GroupedClusterQuery implements NamedQueryProvider {
             Stream.concat(
                     Stream.of(
                         ExpressionUtils.as(QueryExtensions.centroid(QueryExtensions.collect(Expressions.path(Geometry.class, CENTER_COL))), CENTER_COL),
-                        Expressions.asNumber(Expressions.path(Integer.class, CLUSTER_SIZE_COL)).sum().as(CLUSTER_SIZE_COL),
+                        Expressions.asNumber(Expressions.path(Integer.class, CLUSTER_SIZE_COL)).sumAggregate().as(CLUSTER_SIZE_COL),
                         Expressions.path(Integer.class, CLUSTER_COL).as(CLUSTER_NO_COL)
                     ),
                     QueryExtensions.first(pathsOf(baseQueryProjection))

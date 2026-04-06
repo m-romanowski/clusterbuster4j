@@ -83,8 +83,7 @@ public class ClusterQueryBuilder {
     }
 
     public <T extends Tuple> ClusterQuery<T> build() {
-        this.zoom = Math.min(zoom, maxZoom);
-        this.minZoom = Math.min(Math.max(zoom, Math.max(0, minZoom)), maxZoom);
+        this.zoom = Math.min(Math.max(zoom, Math.max(0, minZoom)), maxZoom);
 
         assertNonNull(bbox, "Bounding box");
         assertNonNull(bbox.sw(), "SW coordinates");
@@ -121,7 +120,7 @@ public class ClusterQueryBuilder {
             queryName = groupedCluster.name();
         }
 
-        return (ProjectableSQLQuery<T, ?>) queryChain.from(Expressions.path(String.class, queryName));
+        return ((ProjectableSQLQuery<T, ?>) queryChain).from(Expressions.path(String.class, queryName));
     }
 
     private DBSCANCluster createDbScanClusterQueryFor(

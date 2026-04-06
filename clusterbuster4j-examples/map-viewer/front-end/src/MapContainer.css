@@ -1,0 +1,96 @@
+@import url("leaflet/dist/leaflet.css");
+
+.map-viewer {
+    display: grid;
+    gap: 1rem;
+}
+
+.map-status {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: 0.75rem;
+}
+
+.map-status > div {
+    display: grid;
+    gap: 0.2rem;
+    padding: 0.9rem 1rem;
+    background: rgba(255, 255, 255, 0.84);
+    border: 1px solid rgba(40, 88, 164, 0.1);
+    border-radius: 1rem;
+    box-shadow: 0 16px 40px rgba(42, 57, 79, 0.08);
+}
+
+.map-status__label {
+    color: #59708f;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.leaflet-container {
+    width: min(100%, 78rem);
+    height: min(72vh, 52rem);
+    border-radius: 1.5rem;
+    box-shadow: 0 24px 60px rgba(42, 57, 79, 0.16);
+}
+
+.cluster-marker-wrapper {
+    background: transparent;
+    border: none;
+}
+
+.cluster-marker {
+    display: grid;
+    justify-items: center;
+    gap: 0.3rem;
+    transform: translate(-50%, -50%);
+}
+
+.cluster-marker__count {
+    display: grid;
+    place-items: center;
+    min-width: 2.75rem;
+    height: 2.75rem;
+    padding: 0 0.85rem;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #0f5bd8, #4db9ff);
+    color: #f6fbff;
+    font-size: 0.95rem;
+    font-weight: 800;
+    box-shadow: 0 12px 20px rgba(15, 91, 216, 0.35);
+}
+
+.cluster-marker--singleton .cluster-marker__count {
+    background: linear-gradient(135deg, #0f8f61, #41d49d);
+    box-shadow: 0 12px 20px rgba(15, 143, 97, 0.28);
+}
+
+.cluster-marker__label {
+    max-width: 11rem;
+    padding: 0.3rem 0.55rem;
+    border-radius: 0.75rem;
+    background: rgba(255, 255, 255, 0.94);
+    color: #153049;
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-align: center;
+    box-shadow: 0 12px 24px rgba(42, 57, 79, 0.12);
+}
+
+.marker-popup {
+    display: grid;
+    gap: 0.35rem;
+    min-width: 10rem;
+}
+
+.marker-popup span {
+    color: #5f6f81;
+}
+
+@media (max-width: 700px) {
+    .leaflet-container {
+        height: 60vh;
+    }
+}

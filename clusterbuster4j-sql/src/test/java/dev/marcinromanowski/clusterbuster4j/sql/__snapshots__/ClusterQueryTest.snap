@@ -27,7 +27,7 @@ cluster_20 as (
     center,
     cluster_size,
     cluster_no as previous_cluster_no,
-    ST_ClusterDBSCAN(center, ?, ?) over () as cluster,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
     name,
     address,
     city,
@@ -40,7 +40,7 @@ grouped_cluster_20 as (
   select
     ST_Centroid(ST_Collect(center)) as center,
     sum(cluster_size) as cluster_size,
-    cluster as cluster_no,
+    "cluster" as cluster_no,
     FIRST(name) as name,
     FIRST(address) as address,
     FIRST(city) as city,
@@ -49,14 +49,14 @@ grouped_cluster_20 as (
   from
     cluster_20
   group by
-    cluster
+    "cluster"
 ),
 cluster_19 as (
   select
     center,
     cluster_size,
     cluster_no as previous_cluster_no,
-    ST_ClusterDBSCAN(center, ?, ?) over () as cluster,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
     name,
     address,
     city,
@@ -69,7 +69,7 @@ grouped_cluster_19 as (
   select
     ST_Centroid(ST_Collect(center)) as center,
     sum(cluster_size) as cluster_size,
-    cluster as cluster_no,
+    "cluster" as cluster_no,
     FIRST(name) as name,
     FIRST(address) as address,
     FIRST(city) as city,
@@ -78,14 +78,14 @@ grouped_cluster_19 as (
   from
     cluster_19
   group by
-    cluster
+    "cluster"
 ),
 cluster_18 as (
   select
     center,
     cluster_size,
     cluster_no as previous_cluster_no,
-    ST_ClusterDBSCAN(center, ?, ?) over () as cluster,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
     name,
     address,
     city,
@@ -98,7 +98,7 @@ grouped_cluster_18 as (
   select
     ST_Centroid(ST_Collect(center)) as center,
     sum(cluster_size) as cluster_size,
-    cluster as cluster_no,
+    "cluster" as cluster_no,
     FIRST(name) as name,
     FIRST(address) as address,
     FIRST(city) as city,
@@ -107,14 +107,14 @@ grouped_cluster_18 as (
   from
     cluster_18
   group by
-    cluster
+    "cluster"
 ),
 cluster_17 as (
   select
     center,
     cluster_size,
     cluster_no as previous_cluster_no,
-    ST_ClusterDBSCAN(center, ?, ?) over () as cluster,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
     name,
     address,
     city,
@@ -127,7 +127,7 @@ grouped_cluster_17 as (
   select
     ST_Centroid(ST_Collect(center)) as center,
     sum(cluster_size) as cluster_size,
-    cluster as cluster_no,
+    "cluster" as cluster_no,
     FIRST(name) as name,
     FIRST(address) as address,
     FIRST(city) as city,
@@ -136,14 +136,14 @@ grouped_cluster_17 as (
   from
     cluster_17
   group by
-    cluster
+    "cluster"
 ),
 cluster_16 as (
   select
     center,
     cluster_size,
     cluster_no as previous_cluster_no,
-    ST_ClusterDBSCAN(center, ?, ?) over () as cluster,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
     name,
     address,
     city,
@@ -156,7 +156,7 @@ grouped_cluster_16 as (
   select
     ST_Centroid(ST_Collect(center)) as center,
     sum(cluster_size) as cluster_size,
-    cluster as cluster_no,
+    "cluster" as cluster_no,
     FIRST(name) as name,
     FIRST(address) as address,
     FIRST(city) as city,
@@ -165,14 +165,14 @@ grouped_cluster_16 as (
   from
     cluster_16
   group by
-    cluster
+    "cluster"
 ),
 cluster_15 as (
   select
     center,
     cluster_size,
     cluster_no as previous_cluster_no,
-    ST_ClusterDBSCAN(center, ?, ?) over () as cluster,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
     name,
     address,
     city,
@@ -185,7 +185,7 @@ grouped_cluster_15 as (
   select
     ST_Centroid(ST_Collect(center)) as center,
     sum(cluster_size) as cluster_size,
-    cluster as cluster_no,
+    "cluster" as cluster_no,
     FIRST(name) as name,
     FIRST(address) as address,
     FIRST(city) as city,
@@ -194,14 +194,14 @@ grouped_cluster_15 as (
   from
     cluster_15
   group by
-    cluster
+    "cluster"
 ),
 cluster_14 as (
   select
     center,
     cluster_size,
     cluster_no as previous_cluster_no,
-    ST_ClusterDBSCAN(center, ?, ?) over () as cluster,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
     name,
     address,
     city,
@@ -214,7 +214,7 @@ grouped_cluster_14 as (
   select
     ST_Centroid(ST_Collect(center)) as center,
     sum(cluster_size) as cluster_size,
-    cluster as cluster_no,
+    "cluster" as cluster_no,
     FIRST(name) as name,
     FIRST(address) as address,
     FIRST(city) as city,
@@ -223,14 +223,14 @@ grouped_cluster_14 as (
   from
     cluster_14
   group by
-    cluster
+    "cluster"
 ),
 cluster_13 as (
   select
     center,
     cluster_size,
     cluster_no as previous_cluster_no,
-    ST_ClusterDBSCAN(center, ?, ?) over () as cluster,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
     name,
     address,
     city,
@@ -243,7 +243,7 @@ grouped_cluster_13 as (
   select
     ST_Centroid(ST_Collect(center)) as center,
     sum(cluster_size) as cluster_size,
-    cluster as cluster_no,
+    "cluster" as cluster_no,
     FIRST(name) as name,
     FIRST(address) as address,
     FIRST(city) as city,
@@ -252,14 +252,14 @@ grouped_cluster_13 as (
   from
     cluster_13
   group by
-    cluster
+    "cluster"
 ),
 cluster_12 as (
   select
     center,
     cluster_size,
     cluster_no as previous_cluster_no,
-    ST_ClusterDBSCAN(center, ?, ?) over () as cluster,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
     name,
     address,
     city,
@@ -272,7 +272,7 @@ grouped_cluster_12 as (
   select
     ST_Centroid(ST_Collect(center)) as center,
     sum(cluster_size) as cluster_size,
-    cluster as cluster_no,
+    "cluster" as cluster_no,
     FIRST(name) as name,
     FIRST(address) as address,
     FIRST(city) as city,
@@ -281,14 +281,14 @@ grouped_cluster_12 as (
   from
     cluster_12
   group by
-    cluster
+    "cluster"
 ),
 cluster_11 as (
   select
     center,
     cluster_size,
     cluster_no as previous_cluster_no,
-    ST_ClusterDBSCAN(center, ?, ?) over () as cluster,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
     name,
     address,
     city,
@@ -301,7 +301,7 @@ grouped_cluster_11 as (
   select
     ST_Centroid(ST_Collect(center)) as center,
     sum(cluster_size) as cluster_size,
-    cluster as cluster_no,
+    "cluster" as cluster_no,
     FIRST(name) as name,
     FIRST(address) as address,
     FIRST(city) as city,
@@ -310,14 +310,14 @@ grouped_cluster_11 as (
   from
     cluster_11
   group by
-    cluster
+    "cluster"
 ),
 cluster_10 as (
   select
     center,
     cluster_size,
     cluster_no as previous_cluster_no,
-    ST_ClusterDBSCAN(center, ?, ?) over () as cluster,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
     name,
     address,
     city,
@@ -330,7 +330,7 @@ grouped_cluster_10 as (
   select
     ST_Centroid(ST_Collect(center)) as center,
     sum(cluster_size) as cluster_size,
-    cluster as cluster_no,
+    "cluster" as cluster_no,
     FIRST(name) as name,
     FIRST(address) as address,
     FIRST(city) as city,
@@ -339,7 +339,7 @@ grouped_cluster_10 as (
   from
     cluster_10
   group by
-    cluster
+    "cluster"
 )
 select
   cluster_size,
@@ -367,6 +367,87 @@ select
   end
 from
   grouped_cluster_10
+
+
+dev.marcinromanowski.clusterbuster4j.sql.ClusterQueryTest.shouldAllowToCreateClusteringQuery[Current zoom is normalized to max zoom]=with bbox_query as (
+  select
+    geom as center,
+    ? as cluster_size,
+    ? as cluster_no,
+    name,
+    address,
+    city,
+    postal_code,
+    geom
+  from
+    (
+      select
+        name,
+        address,
+        city,
+        postal_code,
+        geom
+      from
+        places
+    ) as base_query
+  where
+    ST_Intersects(geom, ST_MakeEnvelope(?, ?, ?, ?, ?))
+),
+cluster_18 as (
+  select
+    center,
+    cluster_size,
+    cluster_no as previous_cluster_no,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
+    name,
+    address,
+    city,
+    postal_code,
+    geom
+  from
+    bbox_query
+),
+grouped_cluster_18 as (
+  select
+    ST_Centroid(ST_Collect(center)) as center,
+    sum(cluster_size) as cluster_size,
+    "cluster" as cluster_no,
+    FIRST(name) as name,
+    FIRST(address) as address,
+    FIRST(city) as city,
+    FIRST(postal_code) as postal_code,
+    FIRST(geom) as geom
+  from
+    cluster_18
+  group by
+    "cluster"
+)
+select
+  cluster_size,
+  ST_X(center) as longitude,
+  ST_Y(center) as latitude,
+  case
+    when cluster_size = ? then name
+    else null
+  end,
+  case
+    when cluster_size = ? then address
+    else null
+  end,
+  case
+    when cluster_size = ? then city
+    else null
+  end,
+  case
+    when cluster_size = ? then postal_code
+    else null
+  end,
+  case
+    when cluster_size = ? then geom
+    else null
+  end
+from
+  grouped_cluster_18
 
 
 dev.marcinromanowski.clusterbuster4j.sql.ClusterQueryTest.shouldAllowToCreateClusteringQuery[Current zoom should be normalized to min zoom]=with bbox_query as (
@@ -398,7 +479,7 @@ cluster_16 as (
     center,
     cluster_size,
     cluster_no as previous_cluster_no,
-    ST_ClusterDBSCAN(center, ?, ?) over () as cluster,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
     name,
     address,
     city,
@@ -411,7 +492,7 @@ grouped_cluster_16 as (
   select
     ST_Centroid(ST_Collect(center)) as center,
     sum(cluster_size) as cluster_size,
-    cluster as cluster_no,
+    "cluster" as cluster_no,
     FIRST(name) as name,
     FIRST(address) as address,
     FIRST(city) as city,
@@ -420,7 +501,7 @@ grouped_cluster_16 as (
   from
     cluster_16
   group by
-    cluster
+    "cluster"
 )
 select
   cluster_size,
@@ -479,7 +560,7 @@ cluster_15 as (
     center,
     cluster_size,
     cluster_no as previous_cluster_no,
-    ST_ClusterDBSCAN(center, ?, ?) over () as cluster,
+    ST_ClusterDBSCAN(center, ?, ?) over () as "cluster",
     name,
     address,
     city,
@@ -492,7 +573,7 @@ grouped_cluster_15 as (
   select
     ST_Centroid(ST_Collect(center)) as center,
     sum(cluster_size) as cluster_size,
-    cluster as cluster_no,
+    "cluster" as cluster_no,
     FIRST(name) as name,
     FIRST(address) as address,
     FIRST(city) as city,
@@ -501,7 +582,7 @@ grouped_cluster_15 as (
   from
     cluster_15
   group by
-    cluster
+    "cluster"
 )
 select
   cluster_size,

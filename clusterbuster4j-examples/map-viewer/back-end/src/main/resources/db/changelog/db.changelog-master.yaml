@@ -1,0 +1,19 @@
+databaseChangeLog:
+  - changeSet:
+      id: 0000-enable-postgis-and-cluster-helpers
+      author: m-romanowski
+      changes:
+        - sqlFile:
+            path: db/changelog/sql/0000_enable_postgis_and_cluster_helpers.sql
+  - changeSet:
+      id: 0001-add-places-model
+      author: m-romanowski
+      changes:
+        - sqlFile:
+            path: db/changelog/sql/0001_add_places_model.sql
+  - changeSet:
+      id: 0002-seed-places
+      author: m-romanowski
+      changes:
+        - sqlFile:
+            path: db/changelog/sql/0002_seed_places.sql
