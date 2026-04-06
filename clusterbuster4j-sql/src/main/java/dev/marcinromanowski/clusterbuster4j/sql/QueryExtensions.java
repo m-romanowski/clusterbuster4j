@@ -24,6 +24,11 @@ class QueryExtensions {
         return ExpressionUtils.as(ExpressionUtils.operation(Object.class, SqlOpsExtension.FIRST, path), path.toString());
     }
 
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    static Expression<Object> first(Expression expression, Path alias) {
+        return ExpressionUtils.as(ExpressionUtils.operation(Object.class, SqlOpsExtension.FIRST, expression), alias);
+    }
+
     @SuppressWarnings("rawtypes")
     static List<Expression<Object>> first(List<Path> paths) {
         return paths.stream()

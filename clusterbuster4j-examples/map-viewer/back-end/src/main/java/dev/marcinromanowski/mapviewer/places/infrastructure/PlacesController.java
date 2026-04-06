@@ -22,11 +22,11 @@ class PlacesController {
 
   @GetMapping
   List<PlaceMarkerDto> getPlaces(
-      @RequestParam int zoom,
-      @RequestParam double north,
-      @RequestParam double east,
-      @RequestParam double south,
-      @RequestParam double west
+      @RequestParam("zoom") int zoom,
+      @RequestParam("north") double north,
+      @RequestParam("east") double east,
+      @RequestParam("south") double south,
+      @RequestParam("west") double west
   ) {
     val query = new GetPlacesQuery(
         zoom,

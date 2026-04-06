@@ -9,14 +9,10 @@ export default defineConfig({
             '/api': 'http://localhost:8080',
         },
     },
-    resolve: {
-        alias: {
-            'react-native': 'react-native-web',
-        },
-    },
     test: {
-        environment: 'jsdom',
+        environment: 'happy-dom',
         globals: true,
+        pool: 'threads',
         setupFiles: './src/test/setup.js',
     },
 })

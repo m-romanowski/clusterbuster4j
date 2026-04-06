@@ -1,6 +1,7 @@
 package dev.marcinromanowski.clusterbuster4j.sql;
 
 import com.querydsl.core.Tuple;
+import com.querydsl.core.types.Projections;
 import com.querydsl.core.types.dsl.Expressions;
 import com.querydsl.core.types.dsl.SimplePath;
 import com.querydsl.sql.Configuration;
@@ -12,6 +13,7 @@ import dev.marcinromanowski.clusterbuster4j.sql.spatial.BoundingBox;
 import dev.marcinromanowski.clusterbuster4j.sql.spatial.LatLng;
 import org.assertj.core.api.Assertions;
 import org.geolatte.geom.Geometry;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.sql.Connection;
@@ -24,6 +26,13 @@ import java.util.function.Predicate;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class ClusterQueryAcceptanceIntegrationTest extends BaseIntegrationTest {
+
+    @BeforeEach
+    void setUp() throws SQLException {
+        try (final Connection connection = getJdbcConnection()) {
+            deleteLocations(connection);
+        }
+    }
 
     @Test
     @SuppressWarnings("rawtypes")
@@ -149,6 +158,63 @@ class ClusterQueryAcceptanceIntegrationTest extends BaseIntegrationTest {
             );
     }
 
+    @Test
+    @SuppressWarnings("rawtypes")
+    void shouldExecuteConstructorProjectionAgainstRealDatabase() throws SQLException {
+        // given
+        final Connection connection = getJdbcConnection();
+        createLocation(connection, "Grouped one", 18.65329, 53.00274);
+        createLocation(connection, "Grouped two", 18.65330, 53.00275);
+        createLocation(connection, "Standalone", 18.37992, 53.02172);
+
+        final SQLQueryFactory queryFactory = sqlQueryFactory(connection);
+        final SimplePath<Geometry> locationExpr = Expressions.path(Geometry.class, "location");
+        final SQLQuery<?> baseQuery = new SQLQuery<>()
+            .select(
+                Projections.constructor(
+                    ConstructorProjectionFixture.class,
+                    Expressions.path(String.class, "name"),
+                    Expressions.stringTemplate("upper({0})", Expressions.path(String.class, "name"))
+                        .as("display_name"),
+                    locationExpr.as("projected_location")
+                )
+            )
+            .from(Expressions.path(String.class, "places"));
+
+        final ClusterQuery<Tuple> clusterQuery = ClusterQueryBuilder.builder(queryFactory)
+            .withBaseQuery(baseQuery)
+            .withZoom(12)
+            .withMinZoom(6)
+            .withMaxZoom(20)
+            .withBoundingBox(new BoundingBox(new LatLng(54.10656, 18.78838), new LatLng(52.94136, 18.35364)))
+            .withGeometryExpression(locationExpr.as("projected_location"))
+            .build();
+
+        // when
+        final List<Tuple> queryResult = clusterQuery.get()
+            .fetch();
+
+        // then
+        assertThat(queryResult)
+            .hasSize(2);
+
+        final Tuple groupedCluster = findExactlyOnce(queryResult, tuple -> Integer.valueOf(2).equals(tuple.get(0, Integer.class)));
+        assertThat(groupedCluster)
+            .matches(tuple -> tuple.size() == 6
+                && tuple.get(3, Object.class) == null
+                && tuple.get(4, Object.class) == null
+                && tuple.get(5, Object.class) == null
+            );
+
+        final Tuple singletonCluster = findExactlyOnce(queryResult, tuple -> Integer.valueOf(1).equals(tuple.get(0, Integer.class)));
+        assertThat(singletonCluster)
+            .matches(tuple -> tuple.size() == 6
+                && "Standalone".equals(tuple.get(3, String.class))
+                && "STANDALONE".equals(tuple.get(4, String.class))
+                && tuple.get(5, Object.class) != null
+            );
+    }
+
     private static Tuple findExactlyOnce(List<Tuple> queryResult, Predicate<Tuple> predicate) {
         final List<Tuple> results = queryResult.stream()
             .filter(predicate)
@@ -161,6 +227,15 @@ class ClusterQueryAcceptanceIntegrationTest extends BaseIntegrationTest {
 
     private SQLQueryFactory sqlQueryFactory(Connection connection) {
         return new SQLQueryFactory(new Configuration(new PostGISTemplateExtension()), () -> connection);
+    }
+
+    private void deleteLocations(Connection connection) {
+        try {
+            final PreparedStatement preparedStatement = connection.prepareStatement("DELETE FROM places");
+            preparedStatement.executeUpdate();
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
     }
 
     @SuppressWarnings("SqlNoDataSourceInspection")
@@ -178,6 +253,14 @@ class ClusterQueryAcceptanceIntegrationTest extends BaseIntegrationTest {
         } catch (SQLException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    public static class ConstructorProjectionFixture {
+
+        public ConstructorProjectionFixture(String name, String displayName, Geometry location) {
+
+        }
+
     }
 
 }
