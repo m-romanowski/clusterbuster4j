@@ -1,16 +1,19 @@
 # clusterbuster4j-sql
 
-Allows you to create a query that groups geometries and returns clusters (groups) of geometries that are close
-to each other. The algorithm primarily uses the bounding box and the current zoom. Queries use
-CTE ([Common Table Expressions](https://www.postgresql.org/docs/current/queries-with.html)), so make sure your
-SQL database supports this query format. A window function returns a cluster number for each input
-geometry, using the 2D Density-based spatial clustering of applications with
-noise ([DBSCAN](https://en.wikipedia.org/wiki/DBSCAN)) algorithm.
+`clusterbuster4j-sql` builds Querydsl queries that aggregate nearby geometries into map-friendly clusters.
+It is designed for PostgreSQL with PostGIS and returns cluster metadata such as coordinates and cluster size.
 
-## Getting started
+## What It Does
 
-The library was prepared to be easy to configure without additional properties. Look into the examples, if you
-want to get more information.
+- groups nearby points with SQL instead of clustering in application memory
+- uses viewport bounds and zoom level to drive the clustering result
+- keeps singleton rows rich and multi-point clusters compact
+- integrates with Querydsl SQL
+
+Internally the generated query uses CTEs and spatial functions, so the target database must support that style of SQL.
+
+## Dependency
+
 ```xml
 <dependency>
     <groupId>dev.marcinromanowski</groupId>
@@ -19,37 +22,49 @@ want to get more information.
 </dependency>
 ```
 
-The clustering mechanism uses non-standard SQL aggregation functions, so you need to create the required
-functions before using it.
+## Database Prerequisites
+
+The clustering query depends on helper SQL aggregation functions. You can install them with the prepared schema under:
+
+- `clusterbuster4j-sql/src/main/resources/sql/postgresql/schema.sql`
+
+Equivalent SQL:
+
 ```sql
-CREATE OR REPLACE FUNCTION FIRST_AGG (anyelement, anyelement)
+CREATE OR REPLACE FUNCTION FIRST_AGG(anyelement, anyelement)
     RETURNS anyelement
     LANGUAGE SQL IMMUTABLE STRICT AS 'SELECT $1;';
 
-CREATE OR REPLACE AGGREGATE FIRST (sfunc = FIRST_AGG, basetype = anyelement, stype = anyelement);
+CREATE OR REPLACE AGGREGATE FIRST (
+    sfunc = FIRST_AGG,
+    basetype = anyelement,
+    stype = anyelement
+);
 ```
 
-Alternatively, look to `src/main/resources/sql` directory if you would like to copy the prepared schemas.
-
-## Usage example
+## Usage Example
 
 ```java
 final int zoom = 12;
-final double swLat = 52.94136;
-final double swLng = 18.35364;
-final double neLat = 54.10656;
-final double neLng = 18.78838;
-final BoundingBox bbox = new BoundingBox(new LatLng(neLat, neLng), new LatLng(swLat, swLng));
+final BoundingBox bbox = new BoundingBox(
+    new LatLng(54.10656, 18.78838),
+    new LatLng(52.94136, 18.35364)
+);
 
-final Connection connection = DriverManager.getConnection("jdbc:postgresql://127.0.0.1:5432/test", "postgres", "postgres");
-final SQLQueryFactory factory = new SQLQueryFactory(new Configuration(new PostGISTemplateExtension()), () -> connection);
-final SimplePath<Geometry> locationExpr = Expressions.path(Geometry.class, "location"); // SRID 4326 (longitude, latitude)
+final Connection connection = DriverManager.getConnection(
+    "jdbc:postgresql://127.0.0.1:5432/test",
+    "postgres",
+    "postgres"
+);
+final SQLQueryFactory factory = new SQLQueryFactory(
+    new Configuration(new PostGISTemplateExtension()),
+    () -> connection
+);
+final SimplePath<Geometry> locationExpr = Expressions.path(Geometry.class, "location");
 final SQLQuery<Tuple> baseQuery = new SQLQuery<>()
-    .select(
-        Expressions.path(String.class, "name"),
-        locationExpr
-    )
+    .select(Expressions.path(String.class, "name"), locationExpr)
     .from(Expressions.path(String.class, "places"));
+
 final ClusterQuery<Tuple> clusterQuery = ClusterQueryBuilder.builder(factory)
     .withBaseQuery(baseQuery)
     .withZoom(zoom)
@@ -58,11 +73,17 @@ final ClusterQuery<Tuple> clusterQuery = ClusterQueryBuilder.builder(factory)
     .withBoundingBox(bbox)
     .withGeometryExpression(locationExpr)
     .build();
-final List<Tuple> queryResult = clusterQuery.get()
-    .fetch();
+
+final List<Tuple> result = clusterQuery.get().fetch();
 ```
 
-The query, in addition to the basic information specified in the base query, which the user passes to the
-factory, also returns such information as the location of the cluster - SRID 4326 (longitude and latitude) and
-the size of the cluster. The data specified in the base query is returned only if the cluster has exactly one
-geometry (size = 1). Otherwise, the cluster contains only location (longitude, latitude) and size information.
+## Result Shape
+
+The query returns:
+
+- cluster coordinates in SRID 4326
+- cluster size
+- original projected fields only when the cluster contains exactly one geometry
+
+That conditional projection makes it possible to show richer information for singleton markers while keeping grouped
+clusters compact.

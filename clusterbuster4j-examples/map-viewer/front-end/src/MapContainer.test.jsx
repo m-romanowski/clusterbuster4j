@@ -1,0 +1,113 @@
+import {render, screen, waitFor} from '@testing-library/react'
+import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
+import MapContainer from './MapContainer.jsx'
+
+const mapHandlers = new Map()
+
+const fakeMap = {
+    getCenter: () => ({lat: 51.5074, lng: -0.1028}),
+    getZoom: () => 12,
+    getBounds: () => ({
+        getNorth: () => 51.57,
+        getEast: () => 0.03,
+        getSouth: () => 51.46,
+        getWest: () => -0.16,
+    }),
+    on: vi.fn((event, handler) => mapHandlers.set(event, handler)),
+    off: vi.fn((event) => mapHandlers.delete(event)),
+}
+
+vi.mock('leaflet', () => ({
+    default: {
+        divIcon: vi.fn(({html}) => ({html})),
+    },
+}))
+
+vi.mock('react-leaflet', async () => {
+    const React = await import('react')
+
+    function LeafletMap({children, ref}) {
+        React.useEffect(() => {
+            ref?.(fakeMap)
+            return () => ref?.(null)
+        }, [ref])
+
+        return <div data-testid="leaflet-map">{children}</div>
+    }
+
+    function Marker({children, icon}) {
+        return (
+            <div data-testid="marker">
+                <div dangerouslySetInnerHTML={{__html: icon.html}}/>
+                {children}
+            </div>
+        )
+    }
+
+    function Popup({children}) {
+        return <div>{children}</div>
+    }
+
+    function TileLayer() {
+        return <div data-testid="tile-layer"/>
+    }
+
+    return {
+        MapContainer: LeafletMap,
+        Marker,
+        Popup,
+        TileLayer,
+    }
+})
+
+describe('MapContainer', () => {
+    beforeEach(() => {
+        mapHandlers.clear()
+        vi.stubGlobal('fetch', vi.fn())
+    })
+
+    afterEach(() => {
+        vi.restoreAllMocks()
+        vi.unstubAllGlobals()
+    })
+
+    it('loads and renders cluster markers', async () => {
+        fetch.mockResolvedValue({
+            ok: true,
+            json: async () => ([
+                {
+                    clusterSize: 3,
+                    placeName: null,
+                    coords: {lat: 51.5, lng: -0.1},
+                },
+                {
+                    clusterSize: 1,
+                    placeName: 'London Eye',
+                    coords: {lat: 51.5033, lng: -0.1195},
+                },
+            ]),
+        })
+
+        render(<MapContainer/>)
+
+        await waitFor(() => {
+            expect(fetch).toHaveBeenCalledTimes(1)
+        })
+
+        expect(await screen.findAllByText('London Eye')).toHaveLength(2)
+        expect(screen.getByText('3')).toBeInTheDocument()
+        expect(screen.getByText('1')).toBeInTheDocument()
+        expect(screen.getByText('Markers')).toBeInTheDocument()
+    })
+
+    it('shows request errors in the status panel', async () => {
+        fetch.mockResolvedValue({
+            ok: false,
+            status: 500,
+        })
+
+        render(<MapContainer/>)
+
+        expect(await screen.findByText('Request failed with status 500')).toBeInTheDocument()
+    })
+})

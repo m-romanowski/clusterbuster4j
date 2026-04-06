@@ -12,13 +12,17 @@
     <modules>
         <module>clusterbuster4j-spring</module>
         <module>clusterbuster4j-sql</module>
+        <module>clusterbuster4j-examples</module>
     </modules>
 
     <properties>
-        <maven.compiler.source>21</maven.compiler.source>
-        <maven.compiler.target>21</maven.compiler.target>
-        <querydsl.version>5.1.0</querydsl.version>
+        <!--
+         * https://github.com/spring-projects/spring-data-jpa/issues/3335
+         * https://docs.spring.io/spring-data/jpa/reference/repositories/core-extensions.html#core.extensions.querydsl
+        -->
+        <openfeign.querydsl.version>7.0</openfeign.querydsl.version>
         <junit.version>5.11.4</junit.version>
+        <java.version>21</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
@@ -30,8 +34,8 @@
                     <artifactId>maven-compiler-plugin</artifactId>
                     <version>3.13.0</version>
                     <configuration>
-                        <source>${maven.compiler.source}</source>
-                        <target>${maven.compiler.target}</target>
+                        <source>${java.version}</source>
+                        <target>${java.version}</target>
                     </configuration>
                 </plugin>
             </plugins>

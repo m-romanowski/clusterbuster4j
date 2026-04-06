@@ -43,6 +43,7 @@ class ClusterQueryTest {
     @CsvSource(delimiter = '|', textBlock = """
         19 | 20 | 15 | Min, max and current zoom should be normalized to valid values
         18 | 15 | 16 | Current zoom should be normalized to min zoom
+        20 | 15 | 18 | Current zoom is normalized to max zoom
         10 | 5  | 20 | All values are valid
         """
     )

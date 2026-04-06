@@ -15,9 +15,25 @@
 
     <dependencies>
         <dependency>
-            <groupId>com.querydsl</groupId>
+            <groupId>dev.marcinromanowski</groupId>
+            <artifactId>clusterbuster4j-sql</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.github.openfeign.querydsl</groupId>
             <artifactId>querydsl-sql-spring</artifactId>
-            <version>${querydsl.version}</version>
+            <version>${openfeign.querydsl.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.github.openfeign.querydsl</groupId>
+            <artifactId>querydsl-jpa-spring</artifactId>
+            <version>${openfeign.querydsl.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>org.antlr</groupId>
+                    <artifactId>antlr4-runtime</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
     </dependencies>
 

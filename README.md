@@ -1,19 +1,51 @@
 # clusterbuster4j
 
-A collection of libraries and tools that allow Java-based applications to optimally cluster (divide into chunks)
-data using various methods and algorithms.
-
-## Getting started
-
-The tools are designed for use on a Java-based server connected to a SQL database that supports spatial
-operations, such as `PostgreSQL` with the `PostGIS` extension installed. Each module should contain
-a README file, so please look there if you want to get more details and examples. The library has been divided
-into modules to customize the implementation.
+`clusterbuster4j` is a small set of Java libraries and examples for clustering geospatial points with SQL and PostGIS.
+The core use case is map-style aggregation: given a viewport and zoom level, return markers that are either clusters
+or single places with additional details.
 
 ## Modules
-* [clusterbuster4j-sql](./clusterbuster4j-sql) - Basic clustering algorithm for SQL databases
-* [clusterbuster4j-spring](./clusterbuster4j-spring) - Toolkit for [Spring](https://spring.io/projects/spring-framework)
 
-## Built with
-* [Spring](https://spring.io/projects/spring-framework)
-* [Querydsl](http://querydsl.com/)
+- [clusterbuster4j-sql](./clusterbuster4j-sql) provides the SQL and Querydsl-based clustering query builder.
+- [clusterbuster4j-spring](./clusterbuster4j-spring) provides Spring-oriented Querydsl wiring for the SQL module.
+- [clusterbuster4j-examples](./clusterbuster4j-examples) contains runnable examples, including `map-viewer`.
+
+## Requirements
+
+- Java 21 for the library modules
+- PostgreSQL with the PostGIS extension
+- Maven 3.9+ via the provided wrapper
+- Docker if you want to run the Testcontainers-backed integration tests
+
+## Build And Test
+
+Build everything:
+
+```bash
+./mvnw package
+```
+
+Run the full test suite:
+
+```bash
+./mvnw test
+```
+
+Run only the example backend tests:
+
+```bash
+./mvnw -pl clusterbuster4j-examples/map-viewer/back-end -am test
+```
+
+## How The Project Is Split
+
+- The SQL module contains the clustering primitives and PostGIS Querydsl template support.
+- The Spring module keeps the Querydsl factory setup small for Spring applications.
+- The `map-viewer` example shows an end-to-end flow:
+  - `clusterbuster4j-examples/map-viewer/back-end` is a Spring Boot API backed by PostgreSQL/PostGIS
+  - `clusterbuster4j-examples/map-viewer/front-end` is a React and Vite UI that renders clustered markers on a map
+
+## Notes
+
+- The clustering query depends on helper SQL aggregation functions. The example application installs them through Liquibase.
+- The project currently targets PostgreSQL and PostGIS specifically rather than generic spatial SQL databases.
